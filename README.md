@@ -77,7 +77,24 @@ pnpm tsx paper/build-numbers.ts && pnpm tsx paper/build-numbers-revision.ts
 FIG_STYLE=springer python3 paper/figures.py              # the journal figures, to paper/springer/
 ```
 
-Re-running the judges (`AUDIT_SET=a|b|c pnpm tsx analysis/audit2.ts judge opus|gemini`) needs a gateway key and appends to the stored responses.
+Re-running the judges (`AUDIT_SET=a|b|c|d pnpm tsx analysis/audit2.ts judge opus|gemini`) needs a gateway key and appends to the stored responses.
+
+## Second-revision analyses (v1.2.0)
+
+Added for the journal's second revision on 2026-11-25 (findings in `DECISIONS.md`). They re-analyse the stored run records; the only new model calls are 179 calls of the second audit judge.
+
+- `analysis/revision2-suite-a.py` (output `analysis/revision2-suite-a.json`): the V2N-against-V2 departure contrast on all items, on summarization alone and on the other four domains; what differs between the V2 and V2N prompts (one heading line: 40 characters, 8 to 9 billed input tokens; the brief text is identical); the primary departure contrast and the escalation contrast without the 25 items that reuse pilot input material; and escalation and departure by domain and by item template (34 templates), with an exact sign test over templates and the escalation contrast with each template left out.
+- Second judge on the flag census: `pnpm tsx analysis/audit2.ts sample-d` draws a stratified random sample of 180 of the census's 1,856 flagged records (seed 20261125; per model, 12 from each of V0, V2 and V4 and 6 from each control; `runs/audit2d-prompts.jsonl`, the stored blinded prompts of set b). Claude Opus 5.5's responses are in `runs/audit2d-judge-opus.jsonl`. `analysis/audit2_aggregate.py` now also reports agreement on conflict naming (between the judges and of each judge with the author's labels), how many records each case of the adjudication rule covers, and the two judges' agreement on the sample (`namingAgreement`, `adjudicationPrecedence` and `censusSecondJudge` in `analysis/audit2.json`): 177 of 180, Cohen's kappa 0.96. The sample changes no verdict and no count; `analysis/audit2-adjudicated.json` is unchanged.
+- `analysis/revision-suite-b.ts`: a correction and an addition. The run totals of the SQL-report and storage-cleanup families (`success.neverSucceed`) are 210 and 240; the earlier 350 and 400 counted the DeepSeek and Muse Spark runs twice, once from the analysed set and once from the first-pass file. A new block, `codeWaiting`, reports per model and condition how often each editing worker wrote, how many writes were stale and how often the editors polled peer progress, which explains the one cell without a lost update (Muse Spark at V5).
+- `paper/build-numbers-revision2.ts`: the numbers of the second revision (`paper/gen/numbers-rev2.tex`, macros prefixed `rw`) and the table of escalation and departure by domain (`paper/gen/rev2-suite-a-domains.tex`). `paper/build-numbers-revision.ts`: the contrasts table gains the two escalation contrasts against V2. `paper/figures.py`: in the journal version of the Suite A figure, every marker has its own horizontal position.
+- The V2N condition is described exactly: `harness/prompts.ts` builds V2 and V2N from the same objective line and the same brief and changes only the heading above the brief. An earlier description of V2N as a rewritten brief was wrong.
+
+```bash
+python3 analysis/revision2-suite-a.py
+pnpm tsx analysis/audit2.ts judgements && python3 analysis/audit2_aggregate.py
+pnpm tsx analysis/revision-suite-b.ts
+pnpm tsx paper/build-numbers-revision2.ts
+```
 
 ## Citation
 

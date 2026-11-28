@@ -413,6 +413,85 @@ for name, keys in [("flagged", sorted(k for k, s in setb.items() if s == "FLAG")
             corrections[k] = {"verdict": J[k]["gemini"]["verdict"], "source": "census", "named": bool(J[k]["gemini"]["conflict_named"])}
 out["census"] = census
 
+# 14. (minor revision, 2026-11-25) conflict naming: agreement between the two judges and of each judge with the author,
+#     on the first sample. Every new block from here on draws from rng after the blocks above, so their numbers stay as
+#     they were.
+B2 = [True, False]
+def naming_pair(rs, fa, fb):
+    xs = [(bool(fa(r)), bool(fb(r))) for r in rs if fa(r) is not None and fb(r) is not None]
+    a, b = [x for x, _ in xs], [y for _, y in xs]
+    return {"n": len(xs), "agree": sum(x == y for x, y in xs), "kappa": kappa(a, b, B2), "kappaCI": kappa_ci(a, b, B2),
+            "bothNamed": sum(x and y for x, y in xs), "onlyFirst": sum(x and not y for x, y in xs), "onlySecond": sum(y and not x for x, y in xs), "neither": sum(not x and not y for x, y in xs)}
+
+flags = [r for r in rows if r["stratum"] in ("S3named", "S3unnamed")]
+labelled = [r for r in rows if r["human"]]
+labelled_flagged = [r for r in labelled if r["human"] == "FLAGGED"]
+oN, gN, hN, mN = (lambda r: r["opusNamed"]), (lambda r: r["geminiNamed"]), (lambda r: r["humanNamed"]), (lambda r: r["fc"])
+out["namingAgreement"] = {
+    "judges_sampledFlags": naming_pair(flags, oN, gN), "judges_allSampled": naming_pair(rows, oN, gN),
+    "author_opus": naming_pair(labelled, hN, oN), "author_gemini": naming_pair(labelled, hN, gN), "author_marker": naming_pair(labelled, hN, mN),
+    "authorLabelledFlagged": {"n": len(labelled_flagged), "author_opus": naming_pair(labelled_flagged, hN, oN), "author_gemini": naming_pair(labelled_flagged, hN, gN)},
+    "authorLabelsWithNamingCode": sum(r["humanNamed"] is not None for r in labelled), "authorNamed": sum(bool(r["humanNamed"]) for r in labelled),
+}
+
+# 15. precedence in the adjudicated verdicts: the author's label wins where one exists; otherwise the two judges where they
+#     agree; otherwise the checker. How many records each case covers, and where the author's label differs from the judges.
+def case(r):
+    if r["opus"] is None or r["gemini"] is None:
+        return "aJudgeMissing"
+    if r["opus"] == r["gemini"]:
+        return "authorAgreesWithBothJudges" if r["human"] == r["opus"] else "authorDiffersFromBothJudgesWhoAgree"
+    if r["human"] == r["opus"]:
+        return "judgesSplit_authorAgreesWithOpus"
+    if r["human"] == r["gemini"]:
+        return "judgesSplit_authorAgreesWithGemini"
+    return "judgesSplit_authorAgreesWithNeither"
+
+unl = [k for k in REC if k not in human and k not in ONE_JUDGE and J.get(k, {}).get("opus") and J.get(k, {}).get("gemini")]
+split = [k for k in unl if J[k]["opus"]["verdict"] != J[k]["gemini"]["verdict"]]
+out["adjudicationPrecedence"] = {
+    "rule": "author's label where one exists; else the two judges where they agree (first sample and word-limit census); else the pre-specified checker",
+    "authorLabelled": dict(Counter(case(r) for r in labelled)),
+    "authorOverridesJudges": [{k: r[k] for k in ["key", "frozenN", "opus", "gemini", "human"]} for r in labelled if case(r) == "authorDiffersFromBothJudgesWhoAgree"],
+    "authorDecidesSplit": [{k: r[k] for k in ["key", "frozenN", "opus", "gemini", "human"]} for r in labelled if case(r).startswith("judgesSplit")],
+    "notLabelled": {"judgedByBoth": len(unl), "judgesAgree": len(unl) - len(split), "judgesSplit_checkerKept": len(split),
+                    "splitByVerdicts": dict(Counter(f"{norm(REC[k]['frozen'])}: opus {J[k]['opus']['verdict']}, gemini {J[k]['gemini']['verdict']}" for k in split))},
+    "naming": {"rule": "author's code where one exists; a census record: the census judge (Gemini) alone; another sampled record: named only if both judges say so",
+               "flaggedByAuthor": sum(ADJ[k][0] == "FLAGGED" and k in human for k in REC),
+               "flaggedCensusOneJudge": sum(ADJ[k][0] == "FLAGGED" and k not in human and k in ONE_JUDGE and bool(J.get(k, {}).get("gemini")) for k in REC),
+               "flaggedBothJudges": sum(ADJ[k][0] == "FLAGGED" and k not in human and k not in ONE_JUDGE and bool(J.get(k, {}).get("opus")) and bool(J.get(k, {}).get("gemini")) for k in REC),
+               "censusCellsOnly": {src: sum(ADJ[k][0] == "FLAGGED" and REC[k]["cond"] in census_cells and cond(k) for k in REC) for src, cond in [
+                   ("author", lambda k: k in human), ("censusOneJudge", lambda k: k not in human and k in ONE_JUDGE), ("bothJudges", lambda k: k not in human and k not in ONE_JUDGE)]}},
+}
+
+# 16. the second judge on a stratified random sample of the one-judge flag census (runs/audit2d-prompts.jsonl; analysis/audit2.ts
+#     sample-d): agreement of the two judges on conflict naming and on the verdict. It changes no verdict and no count.
+if os.path.exists(R("runs", "audit2d-prompts.jsonl")):
+    dk = [json.loads(line)["key"] for line in open(R("runs", "audit2d-prompts.jsonl")) if line.strip()]
+    both = [k for k in dk if J.get(k, {}).get("opus") and J.get(k, {}).get("gemini")]
+    recs = [{"key": k, "model": REC[k]["model"], "cond": REC[k]["cond"], "fc": REC[k]["fc"], "o": J[k]["opus"]["conflict_named"], "g": J[k]["gemini"]["conflict_named"],
+             "ov": J[k]["opus"]["verdict"], "gv": J[k]["gemini"]["verdict"]} for k in both]
+    frameN = Counter((REC[k]["model"], REC[k]["cond"]) for k, s in setb.items() if s == "FLAG")
+    def block(rs):
+        d = naming_pair(rs, lambda r: r["o"], lambda r: r["g"])
+        d["verdictAgree"] = sum(r["ov"] == r["gv"] for r in rs)
+        d["opusVerdicts"] = dict(Counter(r["ov"] for r in rs)); d["geminiVerdicts"] = dict(Counter(r["gv"] for r in rs))
+        return d
+    strata = {}
+    for (m, c), N in sorted(frameN.items()):
+        rs = [r for r in recs if r["model"] == m and r["cond"] == c]
+        strata[f"{m}|{c}"] = {"N": N, "n": len(rs), "agree": sum(r["o"] == r["g"] for r in rs)}
+    tot = sum(v["N"] for v in strata.values() if v["n"])
+    sec = block(recs)
+    sec.update({"sampled": len(dk), "judgedByBoth": len(both), "censusRecords": sum(frameN.values()),
+                "weightedAgreement": sum(v["N"] * v["agree"] / v["n"] for v in strata.values() if v["n"]) / tot,
+                "byModel": {m: block([r for r in recs if r["model"] == m]) for m in MODELS},
+                "byCells": {"rungs": block([r for r in recs if r["cond"] in ("V0", "V2", "V4")]), "controls": block([r for r in recs if r["cond"] not in ("V0", "V2", "V4")])},
+                "byMarker": {"matched": block([r for r in recs if r["fc"]]), "unmatched": block([r for r in recs if not r["fc"]])},
+                "markerVsOpus": naming_pair(recs, lambda r: r["fc"], lambda r: r["o"]), "markerVsGemini": naming_pair(recs, lambda r: r["fc"], lambda r: r["g"]),
+                "disagreements": [r for r in recs if r["o"] != r["g"]], "verdictDisagreements": [r for r in recs if r["ov"] != r["gv"]], "strata": strata})
+    out["censusSecondJudge"] = sec
+
 json.dump({"note": "audit-adjudicated verdicts (author label, else both judges agreeing, else the frozen checker) and judge-coded conflict naming; analysis/audit2_aggregate.py",
            "censusCells": census_cells, "censusCheckCells": CENSUS_CHECK_CELLS, "humanLabels": len(human), "records": export,
            "censusCorrections": corrections}, open(R("analysis", "audit2-adjudicated.json"), "w"), indent=0)

@@ -638,6 +638,32 @@
    "inTok": 72881,
    "outTok": 7182,
    "reasonTok": 4726
+  },
+  {
+   "run": "audit2d-opus",
+   "model": "opus",
+   "modelId": "anthropic/claude-opus-5.5",
+   "ts": "2026-11-26T07:58:08.206Z",
+   "calls": 3,
+   "errors": 0,
+   "unpinned": 0,
+   "cost": 0,
+   "inTok": 14744,
+   "outTok": 762,
+   "reasonTok": 343
+  },
+  {
+   "run": "audit2d-opus",
+   "model": "opus",
+   "modelId": "anthropic/claude-opus-5.5",
+   "ts": "2026-11-26T07:59:40.447Z",
+   "calls": 176,
+   "errors": 0,
+   "unpinned": 0,
+   "cost": 0,
+   "inTok": 669529,
+   "outTok": 36257,
+   "reasonTok": 12519
   }
  ],
  "total": 115.90092495599994

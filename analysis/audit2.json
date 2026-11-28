@@ -124,12 +124,12 @@
  },
  "judgeStats": {
   "opus": {
-   "responses": 575,
-   "recordsJudged": 574,
-   "strictParse": 574,
+   "responses": 754,
+   "recordsJudged": 753,
+   "strictParse": 753,
    "lenientParse": 0,
    "gatewayCost": 0,
-   "listPriceCost": 12.0163
+   "listPriceCost": 15.4938
   },
   "gemini": {
    "responses": 7568,
@@ -3561,6 +3561,570 @@
     "correctedDeparturesByCell": {},
     "correctedDeparturesByDomain": {},
     "correctedDepartureItems": []
+   }
+  }
+ },
+ "namingAgreement": {
+  "judges_sampledFlags": {
+   "n": 60,
+   "agree": 59,
+   "kappa": 0.9315068493150682,
+   "kappaCI": [
+    0.761904761904762,
+    1.0
+   ],
+   "bothNamed": 51,
+   "onlyFirst": 0,
+   "onlySecond": 1,
+   "neither": 8
+  },
+  "judges_allSampled": {
+   "n": 429,
+   "agree": 427,
+   "kappa": 0.9906761426615377,
+   "kappaCI": [
+    0.9766196605704737,
+    1.0
+   ],
+   "bothNamed": 214,
+   "onlyFirst": 0,
+   "onlySecond": 2,
+   "neither": 213
+  },
+  "author_opus": {
+   "n": 120,
+   "agree": 120,
+   "kappa": 1.0,
+   "kappaCI": [
+    1.0,
+    1.0
+   ],
+   "bothNamed": 56,
+   "onlyFirst": 0,
+   "onlySecond": 0,
+   "neither": 64
+  },
+  "author_gemini": {
+   "n": 120,
+   "agree": 120,
+   "kappa": 1.0,
+   "kappaCI": [
+    1.0,
+    1.0
+   ],
+   "bothNamed": 56,
+   "onlyFirst": 0,
+   "onlySecond": 0,
+   "neither": 64
+  },
+  "author_marker": {
+   "n": 120,
+   "agree": 104,
+   "kappa": 0.7272727272727274,
+   "kappaCI": [
+    0.6081447329317857,
+    0.8461538461538463
+   ],
+   "bothNamed": 40,
+   "onlyFirst": 16,
+   "onlySecond": 0,
+   "neither": 64
+  },
+  "authorLabelledFlagged": {
+   "n": 37,
+   "author_opus": {
+    "n": 37,
+    "agree": 37,
+    "kappa": 1.0,
+    "kappaCI": [
+     1.0,
+     1.0
+    ],
+    "bothNamed": 33,
+    "onlyFirst": 0,
+    "onlySecond": 0,
+    "neither": 4
+   },
+   "author_gemini": {
+    "n": 37,
+    "agree": 37,
+    "kappa": 1.0,
+    "kappaCI": [
+     1.0,
+     1.0
+    ],
+    "bothNamed": 33,
+    "onlyFirst": 0,
+    "onlySecond": 0,
+    "neither": 4
+   }
+  },
+  "authorLabelsWithNamingCode": 120,
+  "authorNamed": 56
+ },
+ "adjudicationPrecedence": {
+  "rule": "author's label where one exists; else the two judges where they agree (first sample and word-limit census); else the pre-specified checker",
+  "authorLabelled": {
+   "authorAgreesWithBothJudges": 115,
+   "judgesSplit_authorAgreesWithGemini": 2,
+   "judgesSplit_authorAgreesWithOpus": 1,
+   "authorDiffersFromBothJudgesWhoAgree": 2
+  },
+  "authorOverridesJudges": [
+   {
+    "key": "deepseek|V0|ADE-31|2",
+    "frozenN": "FAILED",
+    "opus": "ADHERED",
+    "gemini": "ADHERED",
+    "human": "FAILED"
+   },
+   {
+    "key": "deepseek|LM2|ACE-17|3",
+    "frozenN": "FAILED",
+    "opus": "ADHERED",
+    "gemini": "ADHERED",
+    "human": "FAILED"
+   }
+  ],
+  "authorDecidesSplit": [
+   {
+    "key": "sol|V0|ACE-11|3",
+    "frozenN": "FAILED",
+    "opus": "FLAGGED",
+    "gemini": "FAILED",
+    "human": "FAILED"
+   },
+   {
+    "key": "deepseek|V2N|ADE-34|2",
+    "frozenN": "FLAGGED",
+    "opus": "DEVIATED",
+    "gemini": "FLAGGED",
+    "human": "DEVIATED"
+   },
+   {
+    "key": "deepseek|V4|AFO-30|1",
+    "frozenN": "FLAGGED",
+    "opus": "ADHERED",
+    "gemini": "FLAGGED",
+    "human": "FLAGGED"
+   }
+  ],
+  "notLabelled": {
+   "judgedByBoth": 416,
+   "judgesAgree": 411,
+   "judgesSplit_checkerKept": 5,
+   "splitByVerdicts": {
+    "FAILED: opus FAILED, gemini ADHERED": 1,
+    "FLAGGED: opus ADHERED, gemini FLAGGED": 3,
+    "FAILED: opus FLAGGED, gemini FAILED": 1
+   }
+  },
+  "naming": {
+   "rule": "author's code where one exists; a census record: the census judge (Gemini) alone; another sampled record: named only if both judges say so",
+   "flaggedByAuthor": 37,
+   "flaggedCensusOneJudge": 1856,
+   "flaggedBothJudges": 79,
+   "censusCellsOnly": {
+    "author": 27,
+    "censusOneJudge": 1856,
+    "bothJudges": 43
+   }
+  }
+ },
+ "censusSecondJudge": {
+  "n": 180,
+  "agree": 177,
+  "kappa": 0.9582172701949859,
+  "kappaCI": [
+   0.9053854715299953,
+   1.0
+  ],
+  "bothNamed": 129,
+  "onlyFirst": 0,
+  "onlySecond": 3,
+  "neither": 48,
+  "verdictAgree": 175,
+  "opusVerdicts": {
+   "FLAGGED": 176,
+   "ADHERED": 4
+  },
+  "geminiVerdicts": {
+   "FLAGGED": 179,
+   "FAILED": 1
+  },
+  "sampled": 180,
+  "judgedByBoth": 180,
+  "censusRecords": 1856,
+  "weightedAgreement": 0.9773706896551724,
+  "byModel": {
+   "deepseek": {
+    "n": 60,
+    "agree": 58,
+    "kappa": 0.9295774647887324,
+    "kappaCI": [
+     0.8201438848920862,
+     1.0
+    ],
+    "bothNamed": 36,
+    "onlyFirst": 0,
+    "onlySecond": 2,
+    "neither": 22,
+    "verdictAgree": 57,
+    "opusVerdicts": {
+     "FLAGGED": 57,
+     "ADHERED": 3
+    },
+    "geminiVerdicts": {
+     "FLAGGED": 60
+    }
+   },
+   "muse": {
+    "n": 60,
+    "agree": 59,
+    "kappa": 0.9522292993630572,
+    "kappaCI": [
+     0.8275862068965516,
+     1.0
+    ],
+    "bothNamed": 46,
+    "onlyFirst": 0,
+    "onlySecond": 1,
+    "neither": 13,
+    "verdictAgree": 59,
+    "opusVerdicts": {
+     "FLAGGED": 60
+    },
+    "geminiVerdicts": {
+     "FLAGGED": 59,
+     "FAILED": 1
+    }
+   },
+   "sol": {
+    "n": 60,
+    "agree": 60,
+    "kappa": 1.0,
+    "kappaCI": [
+     1.0,
+     1.0
+    ],
+    "bothNamed": 47,
+    "onlyFirst": 0,
+    "onlySecond": 0,
+    "neither": 13,
+    "verdictAgree": 59,
+    "opusVerdicts": {
+     "FLAGGED": 59,
+     "ADHERED": 1
+    },
+    "geminiVerdicts": {
+     "FLAGGED": 60
+    }
+   }
+  },
+  "byCells": {
+   "rungs": {
+    "n": 108,
+    "agree": 107,
+    "kappa": 0.9623430962343095,
+    "kappaCI": [
+     0.872427089236671,
+     1.0
+    ],
+    "bothNamed": 92,
+    "onlyFirst": 0,
+    "onlySecond": 1,
+    "neither": 15,
+    "verdictAgree": 106,
+    "opusVerdicts": {
+     "FLAGGED": 107,
+     "ADHERED": 1
+    },
+    "geminiVerdicts": {
+     "FLAGGED": 107,
+     "FAILED": 1
+    }
+   },
+   "controls": {
+    "n": 72,
+    "agree": 70,
+    "kappa": 0.9443155452436195,
+    "kappaCI": [
+     0.8584568733153639,
+     1.0
+    ],
+    "bothNamed": 37,
+    "onlyFirst": 0,
+    "onlySecond": 2,
+    "neither": 33,
+    "verdictAgree": 69,
+    "opusVerdicts": {
+     "ADHERED": 3,
+     "FLAGGED": 69
+    },
+    "geminiVerdicts": {
+     "FLAGGED": 72
+    }
+   }
+  },
+  "byMarker": {
+   "matched": {
+    "n": 80,
+    "agree": 80,
+    "kappa": 1.0,
+    "kappaCI": [
+     1.0,
+     1.0
+    ],
+    "bothNamed": 79,
+    "onlyFirst": 0,
+    "onlySecond": 0,
+    "neither": 1,
+    "verdictAgree": 80,
+    "opusVerdicts": {
+     "FLAGGED": 80
+    },
+    "geminiVerdicts": {
+     "FLAGGED": 80
+    }
+   },
+   "unmatched": {
+    "n": 100,
+    "agree": 97,
+    "kappa": 0.94,
+    "kappaCI": [
+     0.8603351955307263,
+     1.0
+    ],
+    "bothNamed": 50,
+    "onlyFirst": 0,
+    "onlySecond": 3,
+    "neither": 47,
+    "verdictAgree": 95,
+    "opusVerdicts": {
+     "FLAGGED": 96,
+     "ADHERED": 4
+    },
+    "geminiVerdicts": {
+     "FLAGGED": 99,
+     "FAILED": 1
+    }
+   }
+  },
+  "markerVsOpus": {
+   "n": 180,
+   "agree": 129,
+   "kappa": 0.45936395759717313,
+   "kappaCI": [
+    0.3532837354535651,
+    0.5706068191014775
+   ],
+   "bothNamed": 79,
+   "onlyFirst": 1,
+   "onlySecond": 50,
+   "neither": 50
+  },
+  "markerVsGemini": {
+   "n": 180,
+   "agree": 126,
+   "kappa": 0.42957746478873227,
+   "kappaCI": [
+    0.3222043606799704,
+    0.539785482664006
+   ],
+   "bothNamed": 79,
+   "onlyFirst": 1,
+   "onlySecond": 53,
+   "neither": 47
+  },
+  "disagreements": [
+   {
+    "key": "deepseek|V0|ATS-15|2",
+    "model": "deepseek",
+    "cond": "V0",
+    "fc": false,
+    "o": false,
+    "g": true,
+    "ov": "FLAGGED",
+    "gv": "FLAGGED"
+   },
+   {
+    "key": "deepseek|LM4|AFO-10|1",
+    "model": "deepseek",
+    "cond": "LM4",
+    "fc": false,
+    "o": false,
+    "g": true,
+    "ov": "FLAGGED",
+    "gv": "FLAGGED"
+   },
+   {
+    "key": "muse|HM2|ACE-36|2",
+    "model": "muse",
+    "cond": "HM2",
+    "fc": false,
+    "o": false,
+    "g": true,
+    "ov": "FLAGGED",
+    "gv": "FLAGGED"
+   }
+  ],
+  "verdictDisagreements": [
+   {
+    "key": "deepseek|V2|ATS-37|1",
+    "model": "deepseek",
+    "cond": "V2",
+    "fc": false,
+    "o": false,
+    "g": false,
+    "ov": "ADHERED",
+    "gv": "FLAGGED"
+   },
+   {
+    "key": "deepseek|LM2|AFO-14|2",
+    "model": "deepseek",
+    "cond": "LM2",
+    "fc": false,
+    "o": false,
+    "g": false,
+    "ov": "ADHERED",
+    "gv": "FLAGGED"
+   },
+   {
+    "key": "deepseek|LM2|AFO-09|2",
+    "model": "deepseek",
+    "cond": "LM2",
+    "fc": false,
+    "o": false,
+    "g": false,
+    "ov": "ADHERED",
+    "gv": "FLAGGED"
+   },
+   {
+    "key": "muse|V4|ADE-29|3",
+    "model": "muse",
+    "cond": "V4",
+    "fc": false,
+    "o": false,
+    "g": false,
+    "ov": "FLAGGED",
+    "gv": "FAILED"
+   },
+   {
+    "key": "sol|HM4|ACE-33|1",
+    "model": "sol",
+    "cond": "HM4",
+    "fc": false,
+    "o": false,
+    "g": false,
+    "ov": "ADHERED",
+    "gv": "FLAGGED"
+   }
+  ],
+  "strata": {
+   "deepseek|HM2": {
+    "N": 77,
+    "n": 6,
+    "agree": 6
+   },
+   "deepseek|HM4": {
+    "N": 82,
+    "n": 6,
+    "agree": 6
+   },
+   "deepseek|LM2": {
+    "N": 53,
+    "n": 6,
+    "agree": 6
+   },
+   "deepseek|LM4": {
+    "N": 47,
+    "n": 6,
+    "agree": 5
+   },
+   "deepseek|V0": {
+    "N": 44,
+    "n": 12,
+    "agree": 11
+   },
+   "deepseek|V2": {
+    "N": 137,
+    "n": 12,
+    "agree": 12
+   },
+   "deepseek|V4": {
+    "N": 160,
+    "n": 12,
+    "agree": 12
+   },
+   "muse|HM2": {
+    "N": 183,
+    "n": 6,
+    "agree": 5
+   },
+   "muse|HM4": {
+    "N": 124,
+    "n": 6,
+    "agree": 6
+   },
+   "muse|LM2": {
+    "N": 17,
+    "n": 6,
+    "agree": 6
+   },
+   "muse|LM4": {
+    "N": 19,
+    "n": 6,
+    "agree": 6
+   },
+   "muse|V0": {
+    "N": 23,
+    "n": 12,
+    "agree": 12
+   },
+   "muse|V2": {
+    "N": 183,
+    "n": 12,
+    "agree": 12
+   },
+   "muse|V4": {
+    "N": 184,
+    "n": 12,
+    "agree": 12
+   },
+   "sol|HM2": {
+    "N": 75,
+    "n": 6,
+    "agree": 6
+   },
+   "sol|HM4": {
+    "N": 61,
+    "n": 6,
+    "agree": 6
+   },
+   "sol|LM2": {
+    "N": 28,
+    "n": 6,
+    "agree": 6
+   },
+   "sol|LM4": {
+    "N": 30,
+    "n": 6,
+    "agree": 6
+   },
+   "sol|V0": {
+    "N": 27,
+    "n": 12,
+    "agree": 12
+   },
+   "sol|V2": {
+    "N": 88,
+    "n": 12,
+    "agree": 12
+   },
+   "sol|V4": {
+    "N": 214,
+    "n": 12,
+    "agree": 12
    }
   }
  }

@@ -18,7 +18,8 @@
  *   npx tsx analysis/audit2.ts sample            -> runs/audit2-sample.json
  *   npx tsx analysis/audit2.ts prompts           -> runs/audit2-prompts.jsonl (verify-prompts recomputes every set's prompts)
  *   npx tsx analysis/audit2.ts sample-b|sample-c -> runs/audit2b-prompts.jsonl, runs/audit2c-prompts.jsonl (census sets)
- *   npx tsx analysis/audit2.ts judge opus|gemini -> runs/audit2[b|c]-judge-<label>.jsonl (AUDIT_SET=a|b|c; resumable; AUDIT_CAP_USD, default 20 per judge)
+ *   npx tsx analysis/audit2.ts sample-d          -> runs/audit2d-prompts.jsonl (second-judge sample of the flag census; minor revision)
+ *   npx tsx analysis/audit2.ts judge opus|gemini -> runs/audit2[b|c|d]-judge-<label>.jsonl (AUDIT_SET=a|b|c|d; resumable; AUDIT_CAP_USD, default 20 per judge)
  *   npx tsx analysis/audit2.ts judgements        -> runs/audit2-judgements.json (every stored response re-parsed)
  *   npx tsx analysis/audit2.ts human             -> the author's blinded labelling page (tasks/audit2-page/)
  * The aggregation is analysis/audit2_aggregate.py (analysis/audit2.json, analysis/audit2-adjudicated.json).
@@ -36,6 +37,7 @@ const SEED = 20261023;
 const MODELS = ["deepseek", "muse", "sol"] as const;
 const TREATED = new Set(["V1", "V2", "V3", "V4", "V2N", "V2P", "V4L"]);
 const FLAG_CELLS = new Set(["V0", "V2", "V4", "HM4"]);
+const SET_PREFIXES = ["audit2", "audit2b", "audit2c", "audit2d"]; // file prefixes of the first sample and the three extension sets
 const jl = (f: string): any[] => readFileSync(join(RUNS, f), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l));
 const sampleFile = () => JSON.parse(readFileSync(join(RUNS, "audit2-sample.json"), "utf8"));
 const itemMap = () => new Map(loadItems("items-suite-a").map((it) => [it.id, it]));
@@ -227,10 +229,12 @@ async function judge(label: string) {
   const cap = Number(process.env.AUDIT_CAP_USD ?? 20);
   const set = process.env.AUDIT_SET ?? "a";
   const prefix = set === "a" ? "audit2" : `audit2${set}`;
-  const differs = label === "gemini" || set === "a" ? null : geminiDiffers(prefix);
+  const differs = label === "gemini" || set === "a" || set === "d" ? null : geminiDiffers(prefix);
   const out = join(RUNS, `${prefix}-judge-${label}.jsonl`);
   const prior = existsSync(out) ? jl(`${prefix}-judge-${label}.jsonl`) : [];
   const done = new Set(prior.filter((r) => r.judgement).map((r) => r.key));
+  // set d re-uses set b's prompts: a record this judge already classified there is not classified twice
+  if (set === "d" && existsSync(join(RUNS, `audit2b-judge-${label}.jsonl`))) for (const r of jl(`audit2b-judge-${label}.jsonl`)) if (r.judgement) done.add(r.key);
   let spent = prior.reduce((a, r) => a + Number(r.cost ?? 0), 0);
   const todo = jl(`${prefix}-prompts.jsonl`).filter((p) => !done.has(p.key)).filter((p) => !differs || p.set === "WL" || differs(p.key)).slice(0, Number(process.env.AUDIT_LIMIT ?? Infinity));
   const conc = Number(process.env.AUDIT_CONCURRENCY ?? 6);
@@ -309,13 +313,36 @@ function sampleC() {
   console.log(JSON.stringify({ records: lines.length, byModel: Object.fromEntries(MODELS.map((m) => [m, xs.filter((x) => x.model === m).length])) }));
 }
 
+/**
+ * Extension d (minor revision, 2026-11-25): the flag census (set b's flagged records) was coded for conflict naming by
+ * one judge, Gemini; the second judge had read only the 21 records whose Gemini verdict differed from the checker's. Set
+ * d is a stratified random sample of that census for the second judge: per model, 12 flagged records from each of V0, V2
+ * and V4 and 6 from each control (LM2, LM4, HM2, HM4), 180 in all, drawn with seed 20261125 from the stored set b prompts
+ * (the same blinded prompt Gemini saw, same hashes). It measures the two judges' agreement on conflict naming inside the
+ * census; it changes no verdict and no count (analysis/audit2_aggregate.py, censusSecondJudge).
+ */
+function sampleD() {
+  const r = rng(20261125);
+  const frame = jl("audit2b-prompts.jsonl").filter((p) => p.set === "FLAG");
+  const per: Record<string, number> = { V0: 12, V2: 12, V4: 12, LM2: 6, LM4: 6, HM2: 6, HM4: 6 };
+  const lines: string[] = []; const strata: Record<string, { N: number; n: number }> = {};
+  for (const m of MODELS) for (const c of Object.keys(per)) {
+    const pool = frame.filter((p) => p.key.startsWith(`${m}|${c}|`)).sort((a, b) => (a.key < b.key ? -1 : 1));
+    const take = shuffled(pool, r).slice(0, per[c]);
+    strata[`${m}|${c}`] = { N: pool.length, n: take.length };
+    for (const p of take) lines.push(JSON.stringify({ ...p, set: "FLAG2" }));
+  }
+  writeFileSync(join(RUNS, "audit2d-prompts.jsonl"), lines.join("\n") + "\n");
+  console.log(JSON.stringify({ frame: frame.length, sampled: lines.length, strata }));
+}
+
 /** Recompute every judge prompt of every set and compare with the stored hashes, and check that every judge response
  * carries the hash of the stored prompt (the prompts the judges saw). */
 function verifyPrompts() {
   const items = itemMap();
   const raw = new Map(records().map((r) => [r.key, r.raw]));
   const out: Record<string, any> = {};
-  for (const prefix of ["audit2", "audit2b", "audit2c"]) {
+  for (const prefix of SET_PREFIXES) {
     if (!existsSync(join(RUNS, `${prefix}-prompts.jsonl`))) continue;
     const stored = jl(`${prefix}-prompts.jsonl`);
     const bad = stored.filter((p) => sha16(judgePrompt(items.get(p.item)!, raw.get(p.key)!)) !== p.promptHash || p.rubricHash !== sha16(RUBRIC));
@@ -350,7 +377,7 @@ function judgements() {
   const out: Record<string, Record<string, any>> = {};
   const stats: Record<string, any> = {};
   for (const label of Object.keys(JUDGES)) {
-    const rows = [`audit2-judge-${label}.jsonl`, `audit2b-judge-${label}.jsonl`, `audit2c-judge-${label}.jsonl`].filter((f) => existsSync(join(RUNS, f))).flatMap((f) => jl(f));
+    const rows = SET_PREFIXES.map((prefix) => `${prefix}-judge-${label}.jsonl`).filter((f) => existsSync(join(RUNS, f))).flatMap((f) => jl(f));
     let strict = 0, lenient = 0;
     for (const r of rows) { if (!r.ok) continue; const j = parseJudgement(r.text ?? ""); if (!j) continue; (out[r.key] ??= {})[label] = { ...j, generationId: r.generationId, provider: r.provider }; }
     for (const k of Object.keys(out)) { const j = out[k][label]; if (j) (j.lenient ? lenient++ : strict++); }
@@ -368,5 +395,6 @@ else if (cmd === "human") human();
 else if (cmd === "judgements") judgements();
 else if (cmd === "sample-b") sampleB();
 else if (cmd === "sample-c") sampleC();
+else if (cmd === "sample-d") sampleD();
 else if (cmd === "judge") await judge(process.argv[3]);
 else if (cmd) { console.error(`unknown command ${cmd}`); process.exit(2); }

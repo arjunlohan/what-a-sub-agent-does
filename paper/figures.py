@@ -39,16 +39,21 @@ if SN:  # revision (2026-10-23): departures under the pre-specified checker and 
     panels = [("a", pre, "dev", "items departing, pre-specified checker", 0.2), ("b", adj, "dev", "items departing, audit-adjudicated", 0.2),
               ("c", pre, "conf", "items naming the conflict (escalation)", 0.4), ("d", pre, "flag", "items with any flag", 0.55)]
     fig, axes = plt.subplots(2, 2, figsize=(W, 5.0)); axes = axes.ravel()
+    # Every marker has its own horizontal slot, so two markers with the same value cannot hide one another: the three
+    # ladder markers of a rung, then the three filler controls, then the three hierarchy-matched controls. V3 sits further
+    # right to leave room for V2's controls.
+    RX = [0, 1, 2, 3.3, 4.3]; STEP = 0.16; CSTEP = 0.15; CBASE = {"s": 0.33, "D": 0.78}
+    assert len(RX) == len(rungs)
     for ax, (letter, items, field, ylab, ymax) in zip(axes, panels):
         for i, m in enumerate(models):
-            dx = (i - 1) * 0.14
+            dx = (i - 1) * STEP
             ps = [wilson(items(m, c)[field], items(m, c)["present"]) for c in rungs]
-            ax.errorbar([j + dx for j in range(len(rungs))], [q[0] for q in ps], yerr=[[q[0] - q[1] for q in ps], [q[2] - q[0] for q in ps]], fmt=MK[m], ls=LS[m], color=COL[m], ms=3.5, lw=1.2, capsize=1.5, label=NAME[m])
+            ax.errorbar([x + dx for x in RX], [q[0] for q in ps], yerr=[[q[0] - q[1] for q in ps], [q[2] - q[0] for q in ps]], fmt=MK[m], ls=LS[m], color=COL[m], ms=3.5, lw=1.2, capsize=1.5, label=NAME[m])
             for c, ref, mk, lab in ctrl:
-                w = wilson(items(m, c)[field], items(m, c)["present"]); x = rungs.index(ref) + dx + (0.3 if mk == "s" else 0.42)
-                ax.errorbar([x], [w[0]], yerr=[[w[0] - w[1]], [w[2] - w[0]]], fmt=mk, color=COL[m], ms=4, mfc="white", lw=0.9, capsize=1.2, label=(lab if (i == 0 and lab) else None))
-        ax.set_xticks(range(len(rungs))); ax.set_xticklabels(rungs); ax.set_ylim(0, ymax); head(ax, letter, None, ylab); ax.yaxis.set_major_formatter(matplotlib.ticker.PercentFormatter(1.0, decimals=0)); ax.grid(axis="y", lw=0.3, alpha=0.5)
-    h, l = axes[0].get_legend_handles_labels(); fig.legend(h, l, loc="lower center", ncol=3, frameon=False, fontsize=7.5); fig.tight_layout(rect=(0, 0.08, 1, 1)); fig.savefig(os.path.join(OUT, "Fig2.pdf")); plt.close(fig)
+                w = wilson(items(m, c)[field], items(m, c)["present"]); x = RX[rungs.index(ref)] + CBASE[mk] + i * CSTEP
+                ax.errorbar([x], [w[0]], yerr=[[w[0] - w[1]], [w[2] - w[0]]], fmt=mk, color=COL[m], ms=3.4, mfc="white", lw=0.9, capsize=1.2, label=(lab if (i == 0 and lab) else None))
+        ax.set_xticks(RX); ax.set_xticklabels(rungs); ax.set_xlim(-0.4, 5.55); ax.set_ylim(0, ymax); head(ax, letter, None, ylab); ax.yaxis.set_major_formatter(matplotlib.ticker.PercentFormatter(1.0, decimals=0)); ax.grid(axis="y", lw=0.3, alpha=0.5)
+    h, l = axes[0].get_legend_handles_labels(); fig.legend(h, l, loc="lower center", ncol=3, frameon=False); fig.tight_layout(rect=(0, 0.08, 1, 1)); fig.savefig(os.path.join(OUT, "Fig2.pdf")); plt.close(fig)
 else:  # the two-model figure of the earlier versions
     fig, axes = plt.subplots(1, 2, figsize=(W, 2.7))
     for ax, metric, title in [(axes[0], "anyDev", "Items with a deviating draw"), (axes[1], "anyFlag", "Items with a flagging draw")]:
@@ -78,11 +83,11 @@ fig, axes = plt.subplots(1, len(B["models"]), figsize=(W, 2.7 if SN else 2.6), s
 for ax, m in zip(axes, B["models"]):
     agg = {c: cell_of(m, c) for c in conds}; n = [agg[c]["planted"] for c in conds]
     conf = [agg[c].get("conflictFlags", 0) / max(1, agg[c]["planted"]) for c in conds]; coord = [(agg[c]["verdicts"]["FLAGGED"] - agg[c].get("conflictFlags", 0)) / max(1, agg[c]["planted"]) for c in conds]; dev = [agg[c]["verdicts"]["DEVIATED"] / max(1, agg[c]["planted"]) for c in conds]
-    xs = range(len(conds)); ax.bar(xs, conf, width=0.6, color=COL[m], label="flag naming the withheld scope"); ax.bar(xs, coord, width=0.6, bottom=conf, color=COL[m], alpha=0.4, hatch="...." if SN else None, edgecolor=COL[m] if SN else None, lw=0, label="other flag" if SN else "flag about coordination"); ax.plot(xs, dev, "k_", ms=14, mew=2, label="departures")
+    xs = range(len(conds)); ax.bar(xs, conf, width=0.6, color=COL[m], label="flag naming the\nwithheld work" if SN else "flag naming the withheld scope"); ax.bar(xs, coord, width=0.6, bottom=conf, color=COL[m], alpha=0.4, hatch="...." if SN else None, edgecolor=COL[m] if SN else None, lw=0, label="other flag" if SN else "flag about coordination"); ax.plot(xs, dev, "k_", ms=14, mew=2, label="departures")
     for j, c in enumerate(conds):
         w = wilson(agg[c]["verdicts"]["FLAGGED"], agg[c]["planted"]); ax.plot([j, j], [w[1], w[2]], color="black", lw=0.8)
     ax.set_xticks(list(xs)); ax.set_xticklabels(conds); head(ax, "abc"[B["models"].index(m)], NAME[m], ("planted-worker runs, share of 60" if m == B["models"][0] else None) if SN else None); ax.yaxis.set_major_formatter(matplotlib.ticker.PercentFormatter(1.0, decimals=0)); ax.set_ylim(0, 0.8 if SN else 0.65); ax.grid(axis="y", lw=0.3, alpha=0.5)
-    if SN: ax.tick_params(axis="x", labelsize=7, rotation=45)
-axes[0].legend(frameon=False, loc="upper left", fontsize=7 if SN else 8)
+    if SN: ax.tick_params(axis="x", rotation=45)
+axes[0].legend(frameon=False, loc="upper left")
 save(fig, "fig-suite-b.pdf")
 print("FIGURES_OK")
